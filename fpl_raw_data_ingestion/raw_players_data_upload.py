@@ -1,7 +1,11 @@
+import logging
+
 import requests
 import pandas as pd
 from sqlalchemy import create_engine, text
 from sqlalchemy.dialects.postgresql import JSONB
+
+logger = logging.getLogger(__name__)
 
 FPL_API_URL = 'https://fantasy.premierleague.com/api/bootstrap-static/'
 PLAYERS_SCHEMA = 'analytics_fpl'
@@ -99,6 +103,15 @@ def load_raw_tables(tables, engine):
     with engine.begin() as conn:
         conn.execute(text(f'CREATE SCHEMA IF NOT EXISTS {RAW_SCHEMA}'))
         for name, df in tables.items():
+            # An empty API list (currently `contests`) has no columns. INSERT INTO t ()
+            # is invalid, and there is no schema to create or replace the target with.
+            if len(df.columns) == 0:
+                logger.warning(
+                    "Skipping %s.%s: API returned no columns, leaving any existing table unchanged",
+                    RAW_SCHEMA,
+                    name,
+                )
+                continue
             df, dtypes = _typecast(df)
             staging = f'{name}_staging'
             target = f'{RAW_SCHEMA}.{name}'
