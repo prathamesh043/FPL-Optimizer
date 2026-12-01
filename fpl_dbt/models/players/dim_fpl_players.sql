@@ -3,13 +3,23 @@ select
     ,e.first_name
     ,e.second_name
     ,e.web_name as name
+    ,case when e.known_name = '' then e.web_name
+            when e.known_name is null then e.web_name
+            else e.known_name
+        end as known_name
     ,e.team as team_id
     ,t.name as team_name
+    ,e.news
+    ,case when e.news ilike '%injury%' then true
+            when e.news ilike '%illness%' then true
+            when e.news ilike '%knock%' then true
+            when e.news like '%Lack of match fitness%' then true
+            else false
+        end as is_injured
     ,'/'||replace(lower(t.name), ' ', '_')||'.svg' as image_path
     ,t.short_name as team_short_name
     ,p.singular_name as position
     ,p.singular_name_short as position_short
-    ,e.news
     ,e.total_points
     ,e.selected_by_percent
     ,e.in_dreamteam
